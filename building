@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3D間取りシミュレーション - エントランス</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #1a1a2e;
+      overflow: hidden;
+    }
+
+    #container {
+      width: 100vw;
+      height: 100vh;
+    }
+
+    /* 情報パネル */
+    .info-panel {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      background: rgba(10, 10, 30, 0.9);
+      border: 1px solid rgba(0, 245, 255, 0.3);
+      border-radius: 8px;
+      padding: 20px;
+      color: #e0e0e0;
+      z-index: 100;
+      max-width: 300px;
+    }
+
+    .info-panel h2 {
+      color: #00f5ff;
+      font-size: 1rem;
+      margin-bottom: 12px;
+      letter-spacing: 0.1em;
+    }
+
+    .info-panel p {
+      font-size: 0.85rem;
+      line-height: 1.6;
+      color: #a0a0a0;
+      margin-bottom: 8px;
+    }
+
+    .info-panel .estimate {
+      background: rgba(255, 200, 0, 0.1);
+      border-left: 3px solid #ffc800;
+      padding: 8px 12px;
+      margin-top: 12px;
+      font-size: 0.8rem;
+    }
+
+    .dimension {
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .dimension-label {
+      color: #808090;
+    }
+
+    .dimension-value {
+      color: #00f5ff;
+      font-weight: bold;
+    }
+
+    /* 操作説明 */
+    .controls {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0, 0, 0, 0.7);
+      padding: 12px 24px;
+      border-radius: 8px;
+      color: #a0a0a0;
+      font-size: 0.85rem;
+      z-index: 100;
+    }
+
+    .controls span {
+      margin: 0 16px;
+    }
+
+    /* 凡例 */
+    .legend {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      background: rgba(10, 10, 30, 0.9);
+      border: 1px solid rgba(0, 245, 255, 0.3);
+      border-radius: 8px;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .legend h3 {
+      color: #00f5ff;
+      font-size: 0.85rem;
+      margin-bottom: 12px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.8rem;
+      color: #a0a0a0;
+    }
+
+    .legend-color {
+      width: 16px;
+      height: 16px;
+      margin-right: 8px;
+      border-radius: 2px;
+    }
+
+    /* 視点切替ボタン */
+    .view-buttons {
+      position: absolute;
+      bottom: 70px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 8px;
+      z-index: 100;
+    }
+
+    .view-btn {
+      padding: 10px 20px;
+      background: rgba(0, 245, 255, 0.1);
+      border: 1px solid rgba(0, 245, 255, 0.5);
+      color: #00f5ff;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: all 0.2s;
+    }
+
+    .view-btn:hover {
+      background: rgba(0, 245, 255, 0.3);
+    }
+
+    .view-btn.active {
+      background: rgba(0, 245, 255, 0.5);
+      color: #000;
+    }
+  </style>
+</head>
+<body>
+  <div id="container"></div>
+
+  <!-- 情報パネル -->
+  <div class="info-panel">
+    <h2>📍 エントランス</h2>
+    <p>SUUMOの360度画像から推測した3D空間</p>
+    
+    <div style="margin-top: 16px;">
+      <div class="dimension">
+        <span class="dimension-label">推定 幅</span>
+        <span class="dimension-value">約 3.0m</span>
+      </div>
+      <div class="dimension">
+        <span class="dimension-label">推定 奥行</span>
+        <span class="dimension-value">約 4.5m</span>
+      </div>
+      <div class="dimension">
+        <span class="dimension-label">推定 高さ</span>
+        <span class="dimension-value">約 2.8m</span>
+      </div>
+    </div>
+
+    <div class="estimate">
+      ⚠️ これは画像からの推測です。<br>
+      実際の寸法とは異なる可能性があります。
+    </div>
+  </div>
+
+  <!-- 凡例 -->
+  <div class="legend">
+    <h3>構成要素</h3>
+    <div class="legend-item">
+      <div class="legend-color" style="background: #4a4a4a;"></div>
+      壁（石材調）
+    </div>
+    <div class="legend-item">
+      <div class="legend-color" style="background: #3d2817;"></div>
+      壁（木目調）
+    </div>
+    <div class="legend-item">
+      <div class="legend-color" style="background: #87CEEB; opacity: 0.5;"></div>
+      ガラスドア/窓
+    </div>
+    <div class="legend-item">
+      <div class="legend-color" style="background: #c0c0c0;"></div>
+      インターホン
+    </div>
+    <div class="legend-item">
+      <div class="legend-color" style="background: #2a2a2a;"></div>
+      郵便受け
+    </div>
+    <div class="legend-item">
+      <div class="legend-color" style="background: #ffd700;"></div>
+      照明
+    </div>
+  </div>
+
+  <!-- 視点切替 -->
+  <div class="view-buttons">
+    <button class="view-btn active" onclick="setView('perspective')">俯瞰</button>
+    <button class="view-btn" onclick="setView('top')">真上</button>
+    <button class="view-btn" onclick="setView('front')">正面</button>
+    <button class="view-btn" onclick="setView('walk')">歩行視点</button>
+  </div>
+
+  <!-- 操作説明 -->
+  <div class="controls">
+    <span>🖱 左ドラッグ: 回転</span>
+    <span>🖱 右ドラッグ: 移動</span>
+    <span>🔍 スクロール: ズーム</span>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <script>
+    // =====================================================
+    // 360度画像から推測した3D空間を構築
+    // 対象: マンションエントランス
+    // =====================================================
+
+    let scene, camera, renderer, controls;
+
+    // 推定寸法（メートル単位）
+    const ROOM = {
+      width: 3.0,    // 幅
+      depth: 4.5,    // 奥行き
+      height: 2.8,   // 天井高
+    };
+
+    function init() {
+      // シーン
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x1a1a2e);
+
+      // カメラ
+      camera = new THREE.PerspectiveCamera(
+        60,
+        window.innerWidth / window.innerHeight,
+        0.1,
+        1000
+      );
+      camera.position.set(6, 5, 6);
+
+      // レンダラー
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      document.getElementById('container').appendChild(renderer.domElement);
+
+      // コントロール
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.05;
+      controls.target.set(0, ROOM.height / 2, 0);
+
+      // ライティング
+      setupLighting();
+
+      // 部屋を構築
+      buildRoom();
+
+      // グリッドヘルパー
+      const gridHelper = new THREE.GridHelper(10, 10, 0x444444, 0x222222);
+      gridHelper.position.y = 0.01;
+      scene.add(gridHelper);
+
+      // リサイズ対応
+      window.addEventListener('resize', onResize);
+
+      // アニメーションループ
+      animate();
+    }
+
+    function setupLighting() {
+      // 環境光
+      const ambient = new THREE.AmbientLight(0xffffff, 0.4);
+      scene.add(ambient);
+
+      // メイン照明（天井）
+      const mainLight = new THREE.PointLight(0xfff5e6, 1, 10);
+      mainLight.position.set(0, ROOM.height - 0.3, 0);
+      mainLight.castShadow = true;
+      scene.add(mainLight);
+
+      // 外光（ガラスドアから）
+      const sunLight = new THREE.DirectionalLight(0xffffff, 0.6);
+      sunLight.position.set(5, 3, 0);
+      sunLight.castShadow = true;
+      scene.add(sunLight);
+    }
+
+    function buildRoom() {
+      const W = ROOM.width;
+      const D = ROOM.depth;
+      const H = ROOM.height;
+
+      // ========== 床 ==========
+      const floorGeo = new THREE.PlaneGeometry(W, D);
+      const floorMat = new THREE.MeshStandardMaterial({
+        color: 0x808080,
+        roughness: 0.3,
+        metalness: 0.1,
+      });
+      const floor = new THREE.Mesh(floorGeo, floorMat);
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.set(0, 0, 0);
+      floor.receiveShadow = true;
+      scene.add(floor);
+
+      // 床のタイルパターン
+      addFloorTiles(W, D);
+
+      // ========== 天井 ==========
+      const ceilingGeo = new THREE.PlaneGeometry(W, D);
+      const ceilingMat = new THREE.MeshStandardMaterial({
+        color: 0xf5f5f5,
+        roughness: 0.9,
+      });
+      const ceiling = new THREE.Mesh(ceilingGeo, ceilingMat);
+      ceiling.rotation.x = Math.PI / 2;
+      ceiling.position.set(0, H, 0);
+      scene.add(ceiling);
+
+      // ========== 壁 ==========
+      
+      // 左壁（石材調 + 木目パネル）
+      createLeftWall(W, D, H);
+      
+      // 右壁（石材調 + ガラス）
+      createRightWall(W, D, H);
+      
+      // 奥壁（エレベーターホール方向）
+      createBackWall(W, D, H);
+      
+      // 手前壁（ガラスドア - 入口）
+      createFrontWall(W, D, H);
+
+      // ========== 設備 ==========
+      
+      // インターホン
+      addIntercom(-W/2 + 0.05, 1.4, 0.5);
+      
+      // 郵便受け
+      addMailbox(-W/2 + 0.05, 1.0, -0.8);
+      
+      // 天井照明
+      addCeilingLight(0, H - 0.1, 0);
+      addCeilingLight(0, H - 0.1, 1.2);
+      addCeilingLight(0, H - 0.1, -1.2);
+
+      // 点字ブロック（床）
+      addTactileBlocks();
+    }
+
+    function addFloorTiles(W, D) {
+      const tileSize = 0.6;
+      const tileMat1 = new THREE.MeshStandardMaterial({ color: 0x707070, roughness: 0.4 });
+      const tileMat2 = new THREE.MeshStandardMaterial({ color: 0x606060, roughness: 0.4 });
+
+      for (let x = -W/2; x < W/2; x += tileSize) {
+        for (let z = -D/2; z < D/2; z += tileSize) {
+          const isEven = (Math.floor(x / tileSize) + Math.floor(z / tileSize)) % 2 === 0;
+          const tileGeo = new THREE.PlaneGeometry(tileSize - 0.02, tileSize - 0.02);
+          const tile = new THREE.Mesh(tileGeo, isEven ? tileMat1 : tileMat2);
+          tile.rotation.x = -Math.PI / 2;
+          tile.position.set(x + tileSize/2, 0.01, z + tileSize/2);
+          scene.add(tile);
+        }
+      }
+    }
+
+    function createLeftWall(W, D, H) {
+      // 石材部分（下半分）
+      const stoneGeo = new THREE.BoxGeometry(0.1, H * 0.6, D);
+      const stoneMat = new THREE.MeshStandardMaterial({
+        color: 0x5a5a5a,
+        roughness: 0.8,
+      });
+      const stone = new THREE.Mesh(stoneGeo, stoneMat);
+      stone.position.set(-W/2, H * 0.3, 0);
+      scene.add(stone);
+
+      // 木目パネル部分（上半分）
+      const woodGeo = new THREE.BoxGeometry(0.08, H * 0.4, D);
+      const woodMat = new THREE.MeshStandardMaterial({
+        color: 0x3d2817,
+        roughness: 0.6,
+      });
+      const wood = new THREE.Mesh(woodGeo, woodMat);
+      wood.position.set(-W/2 + 0.01, H * 0.8, 0);
+      scene.add(wood);
+
+      // 横ライン装飾
+      for (let i = 0; i < 3; i++) {
+        const lineGeo = new THREE.BoxGeometry(0.02, 0.02, D);
+        const lineMat = new THREE.MeshStandardMaterial({ color: 0x808080 });
+        const line = new THREE.Mesh(lineGeo, lineMat);
+        line.position.set(-W/2 + 0.06, H * 0.4 + i * 0.3, 0);
+        scene.add(line);
+      }
+    }
+
+    function createRightWall(W, D, H) {
+      // 石材部分
+      const stoneGeo = new THREE.BoxGeometry(0.1, H, D * 0.4);
+      const stoneMat = new THREE.MeshStandardMaterial({
+        color: 0x5a5a5a,
+        roughness: 0.8,
+      });
+      const stone = new THREE.Mesh(stoneGeo, stoneMat);
+      stone.position.set(W/2, H/2, -D * 0.3);
+      scene.add(stone);
+
+      // ガラス窓部分
+      const glassGeo = new THREE.BoxGeometry(0.05, H * 0.7, D * 0.5);
+      const glassMat = new THREE.MeshStandardMaterial({
+        color: 0x87CEEB,
+        transparent: true,
+        opacity: 0.3,
+        roughness: 0.1,
+      });
+      const glass = new THREE.Mesh(glassGeo, glassMat);
+      glass.position.set(W/2, H * 0.5, D * 0.1);
+      scene.add(glass);
+
+      // 窓枠
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0x2a2a2a });
+      const frameGeo = new THREE.BoxGeometry(0.06, H * 0.72, 0.05);
+      const frame1 = new THREE.Mesh(frameGeo, frameMat);
+      frame1.position.set(W/2, H * 0.5, D * 0.1 - D * 0.25);
+      scene.add(frame1);
+      const frame2 = frame1.clone();
+      frame2.position.z = D * 0.1 + D * 0.25;
+      scene.add(frame2);
+    }
+
+    function createBackWall(W, D, H) {
+      // メイン壁（木目調）
+      const wallGeo = new THREE.BoxGeometry(W, H, 0.1);
+      const wallMat = new THREE.MeshStandardMaterial({
+        color: 0x3d2817,
+        roughness: 0.7,
+      });
+      const wall = new THREE.Mesh(wallGeo, wallMat);
+      wall.position.set(0, H/2, -D/2);
+      scene.add(wall);
+
+      // エレベーターへの通路（開口部）
+      const openingGeo = new THREE.BoxGeometry(1.2, H * 0.85, 0.12);
+      const openingMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a });
+      const opening = new THREE.Mesh(openingGeo, openingMat);
+      opening.position.set(0.5, H * 0.425, -D/2);
+      scene.add(opening);
+    }
+
+    function createFrontWall(W, D, H) {
+      // ガラスドア（自動ドア）
+      const doorWidth = 1.8;
+      const doorHeight = H * 0.85;
+      
+      // ドアフレーム
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0x2a2a2a });
+      
+      // 左フレーム
+      const leftFrameGeo = new THREE.BoxGeometry(0.08, H, (W - doorWidth) / 2);
+      const leftFrame = new THREE.Mesh(leftFrameGeo, frameMat);
+      leftFrame.position.set(0, H/2, D/2 - (W - doorWidth) / 4);
+      scene.add(leftFrame);
+
+      // ガラスドア本体
+      const doorGlassGeo = new THREE.BoxGeometry(doorWidth, doorHeight, 0.05);
+      const doorGlassMat = new THREE.MeshStandardMaterial({
+        color: 0x87CEEB,
+        transparent: true,
+        opacity: 0.25,
+        roughness: 0.05,
+      });
+      const doorGlass = new THREE.Mesh(doorGlassGeo, doorGlassMat);
+      doorGlass.position.set(0, doorHeight/2, D/2);
+      scene.add(doorGlass);
+
+      // ドア上部壁
+      const topWallGeo = new THREE.BoxGeometry(W, H - doorHeight, 0.1);
+      const topWallMat = new THREE.MeshStandardMaterial({ color: 0x3d2817 });
+      const topWall = new THREE.Mesh(topWallGeo, topWallMat);
+      topWall.position.set(0, doorHeight + (H - doorHeight)/2, D/2);
+      scene.add(topWall);
+    }
+
+    function addIntercom(x, y, z) {
+      const group = new THREE.Group();
+
+      // 本体
+      const bodyGeo = new THREE.BoxGeometry(0.15, 0.25, 0.04);
+      const bodyMat = new THREE.MeshStandardMaterial({ color: 0xc0c0c0 });
+      const body = new THREE.Mesh(bodyGeo, bodyMat);
+      group.add(body);
+
+      // 画面
+      const screenGeo = new THREE.BoxGeometry(0.1, 0.1, 0.01);
+      const screenMat = new THREE.MeshStandardMaterial({ color: 0x111111 });
+      const screen = new THREE.Mesh(screenGeo, screenMat);
+      screen.position.set(0, 0.05, 0.025);
+      group.add(screen);
+
+      // ボタン
+      const btnGeo = new THREE.BoxGeometry(0.08, 0.04, 0.01);
+      const btnMat = new THREE.MeshStandardMaterial({ color: 0x333333 });
+      const btn = new THREE.Mesh(btnGeo, btnMat);
+      btn.position.set(0, -0.08, 0.025);
+      group.add(btn);
+
+      group.position.set(x, y, z);
+      group.rotation.y = Math.PI / 2;
+      scene.add(group);
+    }
+
+    function addMailbox(x, y, z) {
+      const group = new THREE.Group();
+
+      // 本体
+      const bodyGeo = new THREE.BoxGeometry(0.4, 0.3, 0.08);
+      const bodyMat = new THREE.MeshStandardMaterial({ color: 0x2a2a2a });
+      const body = new THREE.Mesh(bodyGeo, bodyMat);
+      group.add(body);
+
+      // 投函口
+      const slotGeo = new THREE.BoxGeometry(0.3, 0.02, 0.01);
+      const slotMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a });
+      const slot = new THREE.Mesh(slotGeo, slotMat);
+      slot.position.set(0, 0.08, 0.045);
+      group.add(slot);
+
+      group.position.set(x, y, z);
+      group.rotation.y = Math.PI / 2;
+      scene.add(group);
+    }
+
+    function addCeilingLight(x, y, z) {
+      // 照明器具
+      const lightGeo = new THREE.CylinderGeometry(0.15, 0.15, 0.05, 16);
+      const lightMat = new THREE.MeshStandardMaterial({
+        color: 0xfff5e6,
+        emissive: 0xfff5e6,
+        emissiveIntensity: 0.5,
+      });
+      const light = new THREE.Mesh(lightGeo, lightMat);
+      light.position.set(x, y, z);
+      scene.add(light);
+    }
+
+    function addTactileBlocks() {
+      // 点字ブロック（視覚障害者誘導用）
+      const blockMat = new THREE.MeshStandardMaterial({ color: 0xDAA520 });
+      
+      // 入口からの誘導ライン
+      for (let z = -ROOM.depth/2 + 0.5; z < ROOM.depth/2 - 0.5; z += 0.35) {
+        const blockGeo = new THREE.BoxGeometry(0.3, 0.01, 0.3);
+        const block = new THREE.Mesh(blockGeo, blockMat);
+        block.position.set(0, 0.02, z);
+        scene.add(block);
+      }
+    }
+
+    // 視点切替
+    function setView(viewName) {
+      // ボタンのアクティブ状態を更新
+      document.querySelectorAll('.view-btn').forEach(btn => btn.classList.remove('active'));
+      event.target.classList.add('active');
+
+      const duration = 1000;
+      const targetPos = new THREE.Vector3();
+      const cameraPos = new THREE.Vector3();
+
+      switch(viewName) {
+        case 'perspective':
+          cameraPos.set(6, 5, 6);
+          targetPos.set(0, ROOM.height / 2, 0);
+          break;
+        case 'top':
+          cameraPos.set(0, 8, 0);
+          targetPos.set(0, 0, 0);
+          break;
+        case 'front':
+          cameraPos.set(0, ROOM.height / 2, 8);
+          targetPos.set(0, ROOM.height / 2, 0);
+          break;
+        case 'walk':
+          cameraPos.set(0, 1.6, 3);
+          targetPos.set(0, 1.6, -2);
+          break;
+      }
+
+      // アニメーション
+      const startPos = camera.position.clone();
+      const startTarget = controls.target.clone();
+      const startTime = Date.now();
+
+      function animateCamera() {
+        const elapsed = Date.now() - startTime;
+        const t = Math.min(elapsed / duration, 1);
+        const eased = 1 - Math.pow(1 - t, 3); // ease out cubic
+
+        camera.position.lerpVectors(startPos, cameraPos, eased);
+        controls.target.lerpVectors(startTarget, targetPos, eased);
+        controls.update();
+
+        if (t < 1) {
+          requestAnimationFrame(animateCamera);
+        }
+      }
+      animateCamera();
+    }
+
+    function onResize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    // 初期化
+    init();
+  </script>
+</body>
+</html>
